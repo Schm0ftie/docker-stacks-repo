@@ -1,0 +1,56 @@
+services:
+  # Note: MariaDB is external service. You can find more information about the configuration here:
+  # https://hub.docker.com/_/mariadb
+  db:
+    # Note: Check the recommend version here: https://docs.nextcloud.com/server/latest/admin_manual/installation/system_requirements.html#server
+    image: mariadb:lts
+    restart: always
+    command: --transaction-isolation=READ-COMMITTED
+    volumes:
+      - /mnt/fastpool/apps/stacks/nextcloud/db:/var/lib/mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_DATABASE=nextcloud
+      - MYSQL_USER=nextcloud
+    networks:
+      - internal
+
+  # Note: Redis is an external service. You can find more information about the configuration here:
+  # https://hub.docker.com/_/redis
+  redis:
+    image: redis:alpine
+    restart: always
+    networks:
+      - internal
+
+  nextcloud:
+    image: nextcloud
+    restart: always
+    #ports:
+    #  - 8080:80
+    depends_on:
+      - redis
+      - db
+    volumes:
+      - /mnt/fastpool/apps/stacks/nextcloud/config:/var/www/html/config
+      - /mnt/mainpool/users:/var/www/html/data 
+      #- /mnt/mainpool/users:/mnt/users
+    environment:
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_DATABASE=nextcloud
+      - MYSQL_USER=nextcloud
+      - MYSQL_HOST=db
+    networks:
+      - reverse-proxy
+      - internal
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  nextcloud:
+  db:
+
+networks:
+  internal:
+  reverse-proxy:
+      external: true

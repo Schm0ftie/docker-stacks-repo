@@ -1,0 +1,77 @@
+version: "3.9"
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    volumes:
+      - /mnt/fastpool/apps/stacks/ollama:/root/.ollama
+    ports:
+      - 11434:11434
+    environment:
+      - OLLAMA_NUM_THREADS=16
+      - OLLAMA_KEEP_ALIVE=24h
+      - PUID=${USER_ID}
+      - PGID=${GROUP_ID}
+      - TZ=${TIMEZONE}
+      - OLLAMA_NUM_CTX=8192
+    networks:
+      - reverse-proxy
+    gpus: all
+    # Falls NVIDIA Container Runtime Probleme macht,
+    # einfach den deploy-Block entfernen
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    ports:
+      - 3000:8080
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - PUID=${USER_ID}
+      - PGID=${GROUP_ID}
+      - TZ=${TIMEZONE}
+    volumes:
+      - /mnt/fastpool/apps/stacks/openwebui:/app/backend/data
+    networks:
+      - reverse-proxy
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    volumes:
+      - /mnt/fastpool/apps/stacks/searxng:/etc/searxng
+    environment:
+      - PUID=${USER_ID}
+      - PGID=${GROUP_ID}
+      - TZ=${TIMEZONE}
+      - SEARXNG_BASE_URL=https://search.cloud.famkeil.eu/
+    networks:
+      - reverse-proxy
+
+  sillytavern:
+    image: ghcr.io/sillytavern/sillytavern:latest
+    container_name: sillytavern
+    restart: unless-stopped
+    ports:
+      - 8000:8000
+    volumes:
+      - /mnt/fastpool/apps/stacks/sillytavern/config:/home/node/app/config
+      - /mnt/fastpool/apps/stacks/sillytavern/data:/home/node/app/data
+      - /mnt/fastpool/apps/stacks/sillytavern/plugins:/home/node/app/plugins
+      - /mnt/fastpool/apps/stacks/sillytavern/extensions:/home/node/app/public/scripts/extensions/third-party
+    environment:
+      - TZ=${TIMEZONE}
+      - PUID=${USER_ID}
+      - PGID=${GROUP_ID}
+    networks:
+      - reverse-proxy
+
+networks: 
+  reverse-proxy:
+      external: true

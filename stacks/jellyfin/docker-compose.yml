@@ -1,0 +1,28 @@
+services:
+  jellyfin:
+    image: linuxserver/jellyfin:latest
+    container_name: jellyfin
+    runtime: nvidia
+    environment:
+      - PUID=${USER_ID} #CHANGE_TO_YOUR_UID
+      - PGID=${GROUP_ID} # #CHANGE_TO_YOUR_GID
+      - TZ=${TIMEZONE} #CHANGE_TO_YOUR_TZ
+      - UMASK=022
+      - NVIDIA_VISIBLE_DEVICES=all
+    volumes:
+      - /mnt/fastpool/apps/stacks/jellyfin:/config
+      - /mnt/mainpool/media/movies:/data/media/movies
+      - /mnt/mainpool/media/shows:/data/media/series
+#    ports:
+#      - 8096:8096/tcp #web port
+#      - 8920:8920/tcp # optional https if no reverse proxy
+#      - 7359:7359/udp # Optional Auto Discover
+#    network_mode: bridge
+    networks:
+      - reverse-proxy
+    security_opt:
+      - no-new-privileges:true
+    restart: always
+networks: 
+  reverse-proxy:
+      external: true

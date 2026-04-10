@@ -1,0 +1,18 @@
+version: "3.9"
+services:
+    adguardhome:
+        container_name: adguardhome
+        image: adguard/adguardhome
+        ports:
+#            - 3000:3000/tcp
+            - 53:53/udp
+            - 53:53/tcp
+        volumes:
+            - /mnt/fastpool/apps/stacks/adguard/conf:/opt/adguardhome/conf
+            - /mnt/fastpool/apps/stacks/adguard/work:/opt/adguardhome/work
+        restart: unless-stopped
+        networks:
+          - reverse-proxy
+networks:
+  reverse-proxy:
+    external: true
